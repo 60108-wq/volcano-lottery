@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>화산암 번호 추첨기</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap" rel="stylesheet" />
+  <style>
+    #outter {
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* 화산 분화 하늘 배경 */
+    #field {
+      position: relative;
+      overflow: hidden;
+      min-height: 600px;
+      background: linear-gradient(180deg, #24192e 0%, #5c2838 48%, #c95b2b 85%, #f09d49 100%);
+    }
+
+    #modal div div div {
+      border: none !important;
+    }
+
+    .my-wmax { width: 100%; }
+    .my-hmax { height: 100%; }
+    .my-hmin { height: 600px; }
+
+    #option div {
+      min-height: 46px;
+      padding: 5px;
+      margin-bottom: 10px;
+    }
+    #option div h5 { margin: 0; }
+    #txt {
+      width: auto;
+      height: 40px;
+      padding: 5px 10px;
+      border: 2px gray solid;
+      border-radius: 5px;
+    }
+    #chk1, #chk2, #chkRapid { display: none; }
+    #lb1, #lb2 { display: none; font-size: 12px; color: red; }
+
+    input + label.radio-dot {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px gray solid;
+      border-radius: 100%;
+      cursor: pointer;
+      transition: border-width 0.15s ease;
+      vertical-align: middle;
+    }
+    input:checked + label.radio-dot {
+      border: 6px rgb(215, 67, 11) solid;
+    }
+
+    /* 좌우 언덕 (기존 에셋 활용) */
+    #Lhill {
+      position: absolute;
+      bottom: -8px;
+      left: -10px;
+      height: 26%;
+      max-width: 44%;
+      z-index: 3;
+      pointer-events: none;
+      filter: hue-rotate(-28deg) saturate(0.75) brightness(0.72);
+    }
+
+    #Rhill {
+      position: absolute;
+      bottom: -8px;
+      right: -10px;
+      height: 26%;
+      max-width: 44%;
+      z-index: 3;
+      pointer-events: none;
+      filter: hue-rotate(-28deg) saturate(0.75) brightness(0.72);
+    }
+
+    /* 중앙 화산 봉우리 & 분화구 */
+    #volcano {
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      width: 340px;
+      height: 215px;
+      max-width: 70vw;
+      z-index: 5;
+      pointer-events: none;
+      transform: translate3d(-50%, 0, 0);
+      transform-origin: 50% 100%;
+      will-change: transform;
+    }
+
+    #volcano.erupt {
+      animation: volcanoErupt 0.24s cubic-bezier(0.2, 1.3, 0.35, 1);
+    }
+
+    @keyframes volcanoErupt {
+      0%   { transform: translate3d(-50%, 5px, 0) scale3d(1.07, 0.88, 1); }
+      55%  { transform: translate3d(-50%, -3px, 0) scale3d(0.97, 1.04, 1); }
+      100% { transform: translate3d(-50%, 0, 0) scale3d(1, 1, 1); }
+    }
+
+    /* 분화구 마그마 섬광 (단일 가벼운 요소) */
+    .crater-flash {
+      position: absolute;
+      left: 50%;
+      bottom: 29%;
+      width: 150px;
+      height: 75px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff3a1 0%, #ff6a00 55%, rgba(255, 40, 0, 0) 78%);
+      z-index: 6;
+      pointer-events: none;
+      will-change: transform, opacity;
+      animation: craterBurst 0.22s ease-out forwards;
+    }
+
+    @keyframes craterBurst {
+      0%   { opacity: 0.95; transform: translate3d(-50%, 50%, 0) scale3d(0.4, 0.4, 1); }
+      100% { opacity: 0;    transform: translate3d(-50%, 50%, 0) scale3d(1.45, 1.25, 1); }
+    }
+
+    /* 추첨 화산암 (현무암 + 용암 테두리) */
+    .volcano-rock {
+      position: absolute;
+      left: 50%;
+      bottom: 28%;
+      width: 172px;
+      height: 164px;
+      border-radius: 46% 54% 43% 57% / 52% 44% 56% 48%;
+      background: radial-gradient(circle at 35% 30%, #564c52 0%, #2c2429 58%, #161114 100%);
+      border: 4px solid #ff5500;
+      box-shadow: inset 0 0 18px rgba(255, 85, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 7;
+      pointer-events: none;
+      will-change: transform, opacity;
+      transform: translate3d(var(--sway, 0px), -180px, 0) rotate(var(--rot, 0deg)) scale3d(1, 1, 1);
+      animation: rockLaunch var(--pop-dur, 0.4s) cubic-bezier(0.2, 1.32, 0.35, 1) forwards;
+    }
+
+    .volcano-rock .rock-label {
+      font-family: 'Do Hyeon', sans-serif;
+      color: #ffd000;
+      text-shadow:
+        0 3px 0 #140905,
+        -2px -2px 0 #140905,
+        2px -2px 0 #140905,
+        -2px 2px 0 #140905,
+        2px 2px 0 #140905;
+      line-height: 1;
+      padding: 0 10px;
+      white-space: nowrap;
+    }
+
+    @keyframes rockLaunch {
+      0% {
+        opacity: 0.3;
+        transform: translate3d(0px, 12px, 0) rotate(0deg) scale3d(0.25, 0.25, 1);
+      }
+      65% {
+        opacity: 1;
+        transform: translate3d(var(--sway, 0px), -208px, 0) rotate(var(--rot, 0deg)) scale3d(1.08, 1.08, 1);
+      }
+      100% {
+        opacity: 1;
+        transform: translate3d(var(--sway, 0px), -180px, 0) rotate(var(--rot, 0deg)) scale3d(1, 1, 1);
+      }
+    }
+
+    .volcano-rock.is-old {
+      opacity: 0.45;
+      transform: translate3d(var(--sway, 0px), -180px, 0) rotate(var(--rot, 0deg)) scale3d(0.82, 0.82, 1);
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    /* 하단 버튼 */
+    .controls-wrap {
+      position: absolute;
+      top: 88%;
+      left: 50%;
+      transform: translate3d(-50%, -50%, 0);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 10;
+    }
+
+    .launch {
+      width: 8vh;
+      height: 8vh;
+      min-width: 58px;
+      min-height: 58px;
+      background: radial-gradient(circle at 35% 30%, #ff9d3b 0%, #ff4500 72%, #b81d00 100%);
+      border: 3px solid #180c08;
+      border-radius: 50%;
+      box-shadow: 0 4px 0 #180c08;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .launch:active {
+      transform: translate3d(0, 3px, 0);
+      box-shadow: 0 1px 0 #180c08;
+    }
+
+    .rapid-btn {
+      font-family: 'Do Hyeon', sans-serif;
+      font-size: 1rem;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 2.5px solid #180c08;
+      background: #fff4e8;
+      color: #180c08;
+      box-shadow: 0 3px 0 #180c08;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .rapid-btn.active {
+      background: #ff3d00;
+      color: #fff;
+    }
+
+    /* 로그 & 초기화 */
+    .font-dh { font-family: 'Do Hyeon', sans-serif; }
+
+    .log {
+      position: fixed;
+      bottom: 5rem;
+      right: 5rem;
+      width: 270px;
+      height: 480px;
+      background-color: rgba(255, 250, 244, 0.9);
+      border: 2.5px solid #180c08;
+      border-radius: 16px;
+      z-index: 20;
+    }
+
+    .log-title {
+      height: 70px;
+      margin: 0;
+      padding: 16px;
+      text-align: center;
+      border-bottom: 1.5px solid rgba(24, 12, 8, 0.15);
+    }
+
+    .log-outter {
+      padding: 8px 16px;
+      height: 400px;
+      margin: 0;
+      overflow-y: auto;
+    }
+
+    .log-outter::-webkit-scrollbar { display: none; }
+
+    .log-inner {
+      margin-bottom: 8px;
+      font-size: 20px;
+    }
+
+    .reload {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 5rem;
+      margin: 0;
+      font-size: 2rem;
+      color: #fff;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+      z-index: 20;
+      cursor: pointer;
+    }
+
+    .reload:hover { color: #ff5500; }
+
+    @media screen and (max-width: 992px) {
+      .log { display: none; }
+      .reload { bottom: 0.5rem; right: 1rem; }
+    }
+
+    @media screen and (max-width: 768px) {
+      #Lhill, #Rhill { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="outter" class="my-wmax my-hmin">
+    <div id="field" class="my-wmax my-hmax">
+      <img id="Lhill" src="hill left.png" alt="" />
+      <img id="Rhill" src="hill right.png" alt="" />
+
+      <!-- 대포 대신 화산 봉우리 & 분화구 -->
+      <svg id="volcano" viewBox="0 0 360 220" aria-hidden="true">
+        <defs>
+          <linearGradient id="volcanoBody" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#47383d" />
+            <stop offset="55%" stop-color="#2d2126" />
+            <stop offset="100%" stop-color="#191114" />
+          </linearGradient>
+          <linearGradient id="lavaFlow" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fff066" />
+            <stop offset="45%" stop-color="#ff6a00" />
+            <stop offset="100%" stop-color="#c91800" />
+          </linearGradient>
+        </defs>
+        <!-- 화산 본체 -->
+        <path d="M12 215 L125 32 L235 32 L348 215 Z" fill="url(#volcanoBody)" stroke="#110a0c" stroke-width="7" stroke-linejoin="round" />
+        <!-- 분화구 입구 & 끓는 용암 -->
+        <ellipse cx="180" cy="34" rx="56" ry="13" fill="#ff5500" stroke="#110a0c" stroke-width="6" />
+        <ellipse cx="180" cy="35" rx="41" ry="8" fill="#ffd000" />
+        <!-- 흘러내리는 용암 줄기 -->
+        <path d="M144 41 Q136 88 122 130 Q116 146 125 156 Q134 146 138 128 Q147 86 154 44 Z" fill="url(#lavaFlow)" />
+        <path d="M214 41 Q224 94 238 142 Q243 156 234 164 Q225 154 222 136 Q213 90 205 44 Z" fill="url(#lavaFlow)" />
+      </svg>
+
+      <div class="controls-wrap">
+        <button type="button" class="launch" onclick="launch()" aria-label="화산 폭발 추첨"></button>
+        <button type="button" id="rapidBtn" class="rapid-btn" onclick="toggleAutoRapid()">연사 OFF</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="log">
+    <h4 class="log-title font-dh">화산암 추첨 기록</h4>
+    <div id="log" class="log-outter"></div>
+  </div>
+
+  <div class="reload font-dh" onclick="reload()" title="초기화">↻</div>
+
+  <div class="modal fade" id="modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content p-3">
+        <div class="modal-header">
+          <h5 class="modal-title font-dh fs-3">화산암 추첨 설정</h5>
+        </div>
+        <div class="modal-body">
+          <form id="option" onsubmit="event.preventDefault(); start();">
+            <div class="d-flex align-items-center justify-content-between">
+              <h5 class="font-dh">추첨 인원/범위 (3~10000)</h5>
+              <input id="txt" name="txt" type="text" placeholder="예: 30" autocomplete="off" />
+            </div>
+            <div id="lb1">숫자를 정확히 입력해 주세요.</div>
+            <div id="lb2">3 이상 10000 이하의 정수를 입력해 주세요.</div>
+
+            <div class="d-flex align-items-center justify-content-between">
+              <h5 class="font-dh">중복 추첨 허용</h5>
+              <div>
+                <input id="chk1" name="chk1" type="checkbox" />
+                <label for="chk1" class="radio-dot"></label>
+              </div>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between">
+              <h5 class="font-dh">전체 화면 높이 모드</h5>
+              <div>
+                <input id="chk2" name="chk2" type="checkbox" />
+                <label for="chk2" class="radio-dot"></label>
+              </div>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between">
+              <h5 class="font-dh">연사 모드 (클릭 시 3연발 분화)</h5>
+              <div>
+                <input id="chkRapid" name="chkRapid" type="checkbox" />
+                <label for="chkRapid" class="radio-dot"></label>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger font-dh fs-5 px-4" onclick="start()">분화 시작</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    'use strict';
+
+    var fieldEl = document.getElementById('field');
+    var volcanoEl = document.getElementById('volcano');
+    var lHillEl = document.getElementById('Lhill');
+    var rHillEl = document.getElementById('Rhill');
+    var numLog = document.getElementById('log');
+    var rapidBtnEl = document.getElementById('rapidBtn');
+
+    function attachHillFallback(imgEl, pathD, fillHex) {
+      if (!imgEl.dataset.triedUnderscore) {
+        imgEl.dataset.triedUnderscore = '1';
+        imgEl.src = imgEl.getAttribute('src').replace(/\s+/g, '_');
+      } else {
+        imgEl.onerror = null;
+        imgEl.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 220">' +
+          '<path d="' + pathD + '" fill="' + fillHex + '" stroke="#111" stroke-width="8"/>' +
+          '</svg>'
+        );
+      }
+    }
+
+    lHillEl.onerror = function () { attachHillFallback(lHillEl, 'M0 20 Q340 30 595 215 L0 215 Z', '#2d5a36'); };
+    rHillEl.onerror = function () { attachHillFallback(rHillEl, 'M5 215 Q260 30 600 15 L600 215 Z', '#3d7332'); };
+
+    var myModal = new bootstrap.Modal(document.getElementById('modal'), {});
+    myModal.show();
+
+    var seqArray = [];
+    var isOverlabed = false;
+    var burstPerClick = 1;
+    var cnt = 0;
+    var finishedAnnounced = false;
+
+    var fireQueue = [];
+    var isDrainingQueue = false;
+    var autoRapidTimer = null;
+    var isAutoRapid = false;
+    var activeRocks = [];
+
+    function start() {
+      var num = option.txt.value.trim();
+      var chk1 = option.chk1.checked;
+      var chk2 = option.chk2.checked;
+      var chkRapid = option.chkRapid.checked;
+
+      if (num !== '' && num * 0 === 0) {
+        var parsed = Number(num);
+        if (3 <= parsed && parsed <= 10000 && parsed === Math.floor(parsed)) {
+          document.getElementById('lb1').style.display = 'none';
+          document.getElementById('lb2').style.display = 'none';
+
+          seqArray = [];
+          cnt = 0;
+          finishedAnnounced = false;
+          fireQueue = [];
+          clearActiveRocks();
+          numLog.innerHTML = '';
+
+          for (var i = 0; i < parsed; i++) seqArray.push(i + 1);
+          for (var i = 0; i < parsed; i++) {
+            var rand = Math.floor(Math.random() * parsed);
+            var tmp = seqArray[i];
+            seqArray[i] = seqArray[rand];
+            seqArray[rand] = tmp;
+          }
+
+          isOverlabed = chk1;
+          burstPerClick = chkRapid ? 3 : 1;
+
+          if (chk2) {
+            var outter = document.getElementById('outter');
+            var inner = document.getElementById('field');
+            outter.className = 'd-flex flex-column justify-content-center vh-100';
+            inner.className = 'my-wmax my-hmax';
+          }
+
+          myModal.hide();
+        } else {
+          document.getElementById('lb1').style.display = 'none';
+          document.getElementById('lb2').style.display = 'block';
+        }
+      } else {
+        document.getElementById('lb1').style.display = 'block';
+        document.getElementById('lb2').style.display = 'none';
+      }
+    }
+
+    function clearActiveRocks() {
+      while (activeRocks.length > 0) {
+        var r = activeRocks.shift();
+        if (r && r.parentNode) r.parentNode.removeChild(r);
+      }
+    }
+
+    function triggerEruptFx() {
+      volcanoEl.classList.remove('erupt');
+      void volcanoEl.offsetWidth;
+      volcanoEl.classList.add('erupt');
+
+      var flash = document.createElement('div');
+      flash.className = 'crater-flash';
+      fieldEl.appendChild(flash);
+      setTimeout(function () {
+        if (flash.parentNode) flash.parentNode.removeChild(flash);
+      }, 230);
+    }
+
+    function spawnVolcanoRock(pickedNum, swayPx, rotDeg, isFastBurst) {
+      for (var i = 0; i < activeRocks.length; i++) {
+        activeRocks[i].classList.add('is-old');
+      }
+
+      var rock = document.createElement('div');
+      rock.className = 'volcano-rock';
+      rock.style.setProperty('--sway', swayPx + 'px');
+      rock.style.setProperty('--rot', rotDeg + 'deg');
+      rock.style.setProperty('--pop-dur', isFastBurst ? '0.28s' : '0.4s');
+
+      var label = document.createElement('span');
+      label.className = 'rock-label';
+      label.textContent = String(pickedNum);
+
+      var digits = String(pickedNum).length;
+      label.style.fontSize = digits >= 5 ? '2.1rem' : digits === 4 ? '2.7rem' : digits === 3 ? '3.4rem' : '4.2rem';
+
+      rock.appendChild(label);
+      fieldEl.appendChild(rock);
+      activeRocks.push(rock);
+
+      while (activeRocks.length > 4) {
+        var oldest = activeRocks.shift();
+        if (oldest && oldest.parentNode) oldest.parentNode.removeChild(oldest);
+      }
+    }
+
+    function fireSingleShot(isFastBurst) {
+      if (seqArray.length === 0) return false;
+
+      var picked = null;
+      if (isOverlabed) {
+        picked = seqArray[Math.floor(Math.random() * seqArray.length)];
+      } else if (cnt < seqArray.length) {
+        picked = seqArray[cnt];
+      } else {
+        if (!finishedAnnounced) {
+          numLog.innerHTML += '<div class="log-inner font-dh">모든 화산암이 분출되었습니다.</div>';
+          numLog.scrollTop = numLog.scrollHeight;
+          finishedAnnounced = true;
+        }
+        stopAutoRapid();
+        return false;
+      }
+
+      var shotNumber = cnt + 1;
+      cnt++;
+
+      var swayList = [0, -110, 110, -65, 65];
+      var rotList = [0, -14, 14, -9, 9];
+      var idx = (shotNumber - 1) % swayList.length;
+      var sway = isFastBurst ? swayList[idx] : 0;
+      var rot = isFastBurst ? rotList[idx] : ((shotNumber % 2 === 0 ? 1 : -1) * 5);
+
+      triggerEruptFx();
+      spawnVolcanoRock(picked, sway, rot, isFastBurst);
+
+      numLog.innerHTML +=
+        '<div class="log-inner d-flex justify-content-between font-dh">' +
+        '<p class="m-0">[' + shotNumber + '] : </p>' +
+        '<p class="m-0">' + picked + '번</p>' +
+        '</div>';
+      numLog.scrollTop = numLog.scrollHeight;
+      return true;
+    }
+
+    function drainQueue() {
+      if (isDrainingQueue) return;
+      isDrainingQueue = true;
+
+      function step() {
+        if (fireQueue.length === 0) {
+          isDrainingQueue = false;
+          return;
+        }
+        var item = fireQueue.shift();
+        fireSingleShot(item.fast);
+
+        if (fireQueue.length > 0) {
+          setTimeout(step, 110);
+        } else {
+          isDrainingQueue = false;
+        }
+      }
+
+      step();
+    }
+
+    function launch() {
+      var count = burstPerClick > 1 ? burstPerClick : 1;
+      for (var i = 0; i < count; i++) {
+        fireQueue.push({ fast: count > 1 || fireQueue.length > 0 });
+      }
+      drainQueue();
+    }
+
+    function toggleAutoRapid() {
+      if (isAutoRapid) {
+        stopAutoRapid();
+      } else {
+        isAutoRapid = true;
+        rapidBtnEl.textContent = '연사 ON';
+        rapidBtnEl.classList.add('active');
+        fireQueue.push({ fast: true });
+        drainQueue();
+        autoRapidTimer = setInterval(function () {
+          fireQueue.push({ fast: true });
+          drainQueue();
+        }, 180);
+      }
+    }
+
+    function stopAutoRapid() {
+      isAutoRapid = false;
+      if (autoRapidTimer) {
+        clearInterval(autoRapidTimer);
+        autoRapidTimer = null;
+      }
+      if (rapidBtnEl) {
+        rapidBtnEl.textContent = '연사 OFF';
+        rapidBtnEl.classList.remove('active');
+      }
+    }
+
+    function reload() {
+      window.location.reload();
+    }
+  </script>
+</body>
+</html>
